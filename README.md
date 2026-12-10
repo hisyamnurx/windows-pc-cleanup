@@ -7,10 +7,10 @@ and reclaiming space on Windows. It helps an agent investigate temporary files,
 caches, old installers, unused applications, and development artifacts, then
 document which targets are worth removing.
 
-Each recommendation includes evidence, risks, and expected savings.
-The agent waits for approval of specific targets and rechecks them before
-acting. This matters on developer PCs, where a cache, build folder, or old
-runtime may still serve an active project.
+Start with an audit. The report explains which items can be removed, what
+still uses them, and how much space you might recover. You can stop there,
+ask for guided cleanup in Windows Settings, or approve a specific action
+the agent can safely perform.
 
 ## Requirements
 
@@ -69,6 +69,11 @@ discovery, consult your agent's skill installation guide and use
 > report to my Desktop and stop after presenting the findings. Do not delete
 > or uninstall anything.
 
+**Guided manual cleanup**
+
+> Walk me through the verified items I select from the audit. Show me what
+> to check in Windows Settings and let me confirm each removal myself.
+
 **Audit and clean with approval**
 
 > Audit my Windows system volume and propose cleanup candidates with IDs,
@@ -86,13 +91,20 @@ the verified cache in C-03 from the current audit.”
 2. **Verify** — Check ownership, usage, recoverability, links, and realistic
    savings. Deliver `WINDOWS_CLEANUP_AUDIT.md` with the findings.
 3. **Approve** — Review the table and approve specific targets and actions.
-4. **Clean** — Recheck the approved targets and skip changed or unsafe items.
+4. **Clean** — Recheck each approved target. Prefer supported Windows or app
+   controls. For manual cleanup, review the selection together before the
+   user confirms. Skip targets whose scope or impact is unclear.
 5. **Report** — Record removals, skipped items, checks, and the change
    in measured free space in `WINDOWS_CLEANUP_RESULT.md`.
 
 The skill resolves the intended user's Windows Desktop known folder and
 preserves existing report files. If it cannot verify that the Desktop
 keeps reports local, the agent asks for a verified local destination.
+
+For example, open **Settings → System → Storage** to review temporary
+files. Use a category only when its contents match the approved scope.
+Leave it untouched if it also includes items you want to keep.
+[Microsoft's guide to freeing drive space](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/free-up-drive-space-in-windows)
 
 ## Safety and limitations
 
@@ -113,6 +125,18 @@ verified object's identity and approved scope during removal. An agent with
 only path-based deletion must skip that work. Storage estimates may be
 incomplete, and file or registration checks alone cannot establish that
 an application works.
+
+### What has been tested
+
+Previous synthetic Windows tests covered audit reports, approval checks,
+developer artifacts, and filtering private markers from tool output. In one
+NTFS test, an unelevated process removed one approved ordinary file through
+the same handle used to verify its identity. The test rejected a replaced
+target and a parent junction swap, and protected fixture files stayed intact.
+
+The repository ships instructions only. Directory and hardlink removal,
+other Windows configurations, actual skill installation, and cloud telemetry
+or retention remain unverified.
 
 ## License
 

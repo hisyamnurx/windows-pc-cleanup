@@ -10,10 +10,10 @@ metadata:
 
 Verify first. Clean second. Protect everything else.
 
-Use local Windows filesystem and shell access. Start in read-only mode and
-work through the stages in order. The requested audit report is the only write
-during an audit. If the agent cannot access the intended Windows host, stop
-and explain the limitation.
+Use local Windows filesystem and shell access. Default to an audit and its
+report. The report is the only write during the audit. Stop after presenting
+the verified findings unless the user requests help with cleanup. If the
+agent cannot access the intended Windows host, explain the limitation and stop.
 
 ## Protect by default
 
@@ -112,7 +112,9 @@ changes can be detected before removal.
 For a proposed uninstall, verify the executable's identity, provenance,
 signature where applicable, and relationship to the installed app. Check the
 exact arguments and affected scope. Treat registry `UninstallString` values
-as untrusted. Save the audit report using the Desktop rule.
+as untrusted.
+
+Save the verified findings in the local audit report using the Desktop rule.
 
 ### Links and storage accounting
 
@@ -191,8 +193,9 @@ the audit.
   verified filesystem object and maintains its identity and approved scope
   throughout the operation. Canonical paths, literal paths, and repeated
   reparse-point checks alone do not eliminate races between verification and
-  removal. If the available mechanism cannot establish both properties,
-  skip the candidate and explain the limitation.
+  removal. Use a mechanism validated for the target type and environment.
+  If none is available, skip direct removal and explain the limitation.
+  Never improvise a deletion routine against live user data.
 - Work from a bounded inventory of approved, verified entries. Recheck each
   entry and remove directories only when verified empty. Avoid wildcards,
   link traversal, and unrestricted recursion.
@@ -202,11 +205,19 @@ the audit.
   separate informed user authorization. If an action fails partway, record
   what changed and stop work on that candidate. Avoid broad fallback actions.
 
+When automation is unavailable for a verified candidate, offer to guide the
+user through a supported Windows or application cleanup screen. Identify
+the approved selection and its consequences. Let the user review the screen
+and confirm the action themselves. If it includes other targets or the
+impact is unclear, stop at the preview. Keep unverified candidates skipped.
+
 ## 5. Report
 
 Verify removal with read-only checks of the exact paths or application
-registrations. Recheck the relevant protected files and components against
-the available baseline. Report which structural checks you performed and
+registrations. Treat access errors as inconclusive. For manual cleanup,
+distinguish guidance given, actions the user reports, and outcomes you can
+verify. Recheck the relevant protected files and components against the
+available baseline. Report which structural checks you performed and
 which functional tests, if any, you actually ran. Avoid system-wide integrity
 claims or guarantees from path and registration checks.
 
