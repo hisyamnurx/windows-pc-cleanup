@@ -23,17 +23,35 @@ runtime may still serve an active project.
 
 ## Install in Codex
 
-With Git installed, open PowerShell in the project folder you use with Codex.
-Run these commands to install the skill for that project.
+Choose one installation scope. Both command examples require Git.
+
+### For one project
+
+Open PowerShell in the project folder you use with Codex and run these commands.
 
 ```powershell
 New-Item -ItemType Directory -Path '.agents\skills' -Force | Out-Null
 git clone https://github.com/hisyamnurx/windows-pc-cleanup.git .agents/skills/windows-pc-cleanup
 ```
 
-Open Codex in that project and select `windows-pc-cleanup` from the skill
-picker. In Codex CLI or the IDE extension, type `$windows-pc-cleanup` to
-select it. Restart Codex if the skill does not appear.
+If you plan to share the skill through the project's Git repository, use
+GitHub's **Code → Download ZIP** for the installation. Copy `SKILL.md`,
+`README.md`, and `LICENSE` into a fresh `.agents/skills/windows-pc-cleanup`
+folder with no nested `.git`. Stage the three files in the project repository.
+
+### For all your local workspaces
+
+Open PowerShell and install the skill once for your Windows user account.
+
+```powershell
+$skillRoot = Join-Path $HOME '.agents\skills'
+New-Item -ItemType Directory -Path $skillRoot -Force | Out-Null
+git clone https://github.com/hisyamnurx/windows-pc-cleanup.git (Join-Path $skillRoot 'windows-pc-cleanup')
+```
+
+Open a local workspace in Codex and select `windows-pc-cleanup` from the
+skill picker. In Codex CLI or the IDE extension, type `$windows-pc-cleanup`
+to select it. Restart Codex if the skill does not appear.
 [Official Codex skill documentation](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
 
 ### Manual use in another agent
@@ -58,8 +76,9 @@ discovery, consult your agent's skill installation guide and use
 > Then recheck and clean only those targets, verify the outcome, and save the
 > result report to my Desktop.
 
-After reviewing the table, reply with the IDs and actions you intend to
-approve. For example, “Approve removing only the verified cache in C-03.”
+Review the exact targets in your local audit report. Reply with the IDs and
+actions you approve from that report. For example, “Approve removing only
+the verified cache in C-03 from the current audit.”
 
 ## Workflow
 
@@ -68,12 +87,12 @@ approve. For example, “Approve removing only the verified cache in C-03.”
    savings. Deliver `WINDOWS_CLEANUP_AUDIT.md` with the findings.
 3. **Approve** — Review the table and approve specific targets and actions.
 4. **Clean** — Recheck the approved targets and skip changed or unsafe items.
-5. **Report** — Record removals, skipped items, checks, and the actual
-   free-space change in `WINDOWS_CLEANUP_RESULT.md`.
+5. **Report** — Record removals, skipped items, checks, and the change
+   in measured free space in `WINDOWS_CLEANUP_RESULT.md`.
 
 The skill resolves the intended user's Windows Desktop known folder and
-preserves existing report files. If that Desktop is unavailable or would
-sync the report externally, the agent asks for a local destination.
+preserves existing report files. If it cannot verify that the Desktop
+keeps reports local, the agent asks for a verified local destination.
 
 ## Safety and limitations
 
@@ -82,11 +101,18 @@ secrets, browser and application profiles, active development tools, and
 work outside the approved scope. It skips unverifiable targets and requires
 separate authorization for privilege changes or disruptive actions.
 
-The skill supplies instructions only. Its prompt-based safeguards do not
-replace sandboxing, OS permissions, user review, or backups. Actual behavior
-depends on the agent and its local access. Storage estimates may be incomplete,
-and background activity can affect measured free space. File and registration
-checks alone cannot demonstrate that an application works.
+A local shell can still send output and errors to a cloud model. Keep the
+detailed audit report local and use IDs and sanitized summaries in chat.
+The agent must stop affected checks if it cannot keep private data local
+or sanitize output before it reaches the model.
+
+The skill supplies instructions only. Its safeguards depend on the agent
+and its tools, alongside sandboxing, OS permissions, user review, and
+backups. Direct file removal requires a mechanism that preserves the
+verified object's identity and approved scope during removal. An agent with
+only path-based deletion must skip that work. Storage estimates may be
+incomplete, and file or registration checks alone cannot establish that
+an application works.
 
 ## License
 
