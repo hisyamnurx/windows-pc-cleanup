@@ -2,15 +2,10 @@
 
 **Verify first. Clean second. Protect everything else.**
 
-Windows PC Cleanup is an instruction-based Agent Skill for auditing disk usage
-and reclaiming space on Windows. It helps an agent investigate temporary files,
-caches, old installers, unused applications, and development artifacts, then
-document which targets are worth removing.
-
-Start with an audit. The report explains which items can be removed, what
-still uses them, and how much space you might recover. You can stop there,
-ask for guided cleanup in Windows Settings, or approve a specific action
-the agent can safely perform.
+Windows PC Cleanup is an instruction-based Agent Skill for auditing disk
+usage and guiding supervised maintenance on Windows. Start with an audit
+report to see what occupies space, what you should keep, and what you could
+remove.
 
 ## Requirements
 
@@ -49,9 +44,9 @@ New-Item -ItemType Directory -Path $skillRoot -Force | Out-Null
 git clone https://github.com/hisyamnurx/windows-pc-cleanup.git (Join-Path $skillRoot 'windows-pc-cleanup')
 ```
 
-Open a local workspace in Codex and select `windows-pc-cleanup` from the
-skill picker. In Codex CLI or the IDE extension, type `$windows-pc-cleanup`
-to select it. Restart Codex if the skill does not appear.
+Open the local workspace and select `windows-pc-cleanup` where your client
+offers skill selection. In Codex CLI or the IDE extension, type
+`$windows-pc-cleanup` to invoke it. Restart Codex if the skill does not appear.
 [Official Codex skill documentation](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
 
 ### Manual use in another agent
@@ -61,29 +56,20 @@ that can access the PC locally and ask it to follow the file. For automatic
 discovery, consult your agent's skill installation guide and use
 `windows-pc-cleanup` as the directory name.
 
-## Example prompts
+## Choose how to use it
 
-**Audit only**
-
-> Audit my Windows system volume for reclaimable space. Save the audit
-> report to my Desktop and stop after presenting the findings. Do not delete
-> or uninstall anything.
-
-**Guided manual cleanup**
-
-> Walk me through the verified items I select from the audit. Show me what
-> to check in Windows Settings and let me confirm each removal myself.
-
-**Audit and clean with approval**
-
-> Audit my Windows system volume and propose cleanup candidates with IDs,
-> evidence, risks, and expected savings. Wait for me to approve specific IDs.
-> Then recheck and clean only those targets, verify the outcome, and save the
-> result report to my Desktop.
-
-Review the exact targets in your local audit report. Reply with the IDs and
-actions you approve from that report. For example, “Approve removing only
-the verified cache in C-03 from the current audit.”
+- **Audit only.** The agent checks the most relevant storage first, reports
+  coverage and findings, and stops. Try “Audit my Windows system volume,
+  save the report to my Desktop, and stop.”
+- **Agent-assisted cleanup.** Review the current report and approve specific
+  candidate IDs and actions. The agent can act only if it has a validated
+  way to preserve the target's identity and scope during removal. Try
+  “Approve removing only the verified cache in C-03 from the current audit.”
+- **User-assisted cleanup.** Ask for help with a specific verified candidate.
+  Approve the exact action, review the selection in the official Windows,
+  application, or package manager interface, and perform the action yourself.
+  The agent then uses read-only checks to verify the result. Try “Show me
+  the exact option for C-03 and wait for my approval before I use it.”
 
 ## Workflow
 
@@ -91,9 +77,9 @@ the verified cache in C-03 from the current audit.”
 2. **Verify** — Check ownership, usage, recoverability, links, and realistic
    savings. Deliver `WINDOWS_CLEANUP_AUDIT.md` with the findings.
 3. **Approve** — Review the table and approve specific targets and actions.
-4. **Clean** — Recheck each approved target. Prefer supported Windows or app
-   controls. For manual cleanup, review the selection together before the
-   user confirms. Skip targets whose scope or impact is unclear.
+4. **Clean** — Recheck approved targets and use a validated direct mechanism
+   or guide the user through a verified official control. Retain targets
+   when neither path is safe.
 5. **Report** — Record removals, skipped items, checks, and the change
    in measured free space in `WINDOWS_CLEANUP_RESULT.md`.
 
@@ -101,9 +87,9 @@ The skill resolves the intended user's Windows Desktop known folder and
 preserves existing report files. If it cannot verify that the Desktop
 keeps reports local, the agent asks for a verified local destination.
 
-For example, open **Settings → System → Storage** to review temporary
-files. Use a category only when its contents match the approved scope.
-Leave it untouched if it also includes items you want to keep.
+Windows Storage settings can show temporary files. Use a category only when
+its full contents match the approved action. If it includes other files or
+its effects are unclear, stop at the preview.
 [Microsoft's guide to freeing drive space](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/free-up-drive-space-in-windows)
 
 ## Safety and limitations
@@ -113,18 +99,16 @@ secrets, browser and application profiles, active development tools, and
 work outside the approved scope. It skips unverifiable targets and requires
 separate authorization for privilege changes or disruptive actions.
 
-A local shell can still send output and errors to a cloud model. Keep the
-detailed audit report local and use IDs and sanitized summaries in chat.
-The agent must stop affected checks if it cannot keep private data local
-or sanitize output before it reaches the model.
+A local shell can send commands, output, and errors to a cloud model. Keep
+detailed reports local and use IDs and summaries filtered at the source in
+chat. The agent stops affected checks if it cannot keep private data within
+that boundary. Filtering observed output establishes only what appeared in
+that test. Cloud processing, telemetry, and retention remain unverified.
 
-The skill supplies instructions only. Its safeguards depend on the agent
-and its tools, alongside sandboxing, OS permissions, user review, and
-backups. Direct file removal requires a mechanism that preserves the
-verified object's identity and approved scope during removal. An agent with
-only path-based deletion must skip that work. Storage estimates may be
-incomplete, and file or registration checks alone cannot establish that
-an application works.
+The skill supplies instructions only. Agents limited to path-based deletion
+skip direct file removal. Treat estimated savings and changes in measured
+free space as separate figures. The result report distinguishes guidance
+given, actions you report, and outcomes the agent verifies.
 
 ### What has been tested
 
@@ -134,9 +118,10 @@ NTFS test, an unelevated process removed one approved ordinary file through
 the same handle used to verify its identity. The test rejected a replaced
 target and a parent junction swap, and protected fixture files stayed intact.
 
-The repository ships instructions only. Directory and hardlink removal,
-other Windows configurations, actual skill installation, and cloud telemetry
-or retention remain unverified.
+The user-assisted workflow was reviewed with synthetic scenarios. Manual
+Windows and application screens, actual skill installation, and other
+Windows or agent setups remain unverified. The NTFS trial left directories
+and hardlinks intact. The test host blocked symbolic link creation.
 
 ## License
 

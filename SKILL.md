@@ -1,6 +1,6 @@
 ---
 name: windows-pc-cleanup
-description: Audit disk usage and safely reclaim space on Windows 10 and 11. Use to identify temporary files, caches, unused applications, and development artifacts, then verify the results of any cleanup. Requires explicit approval of specific targets before deletion or uninstallation.
+description: Audit disk usage and guide supervised cleanup on Windows 10 and 11. Use to investigate temporary files, caches, unused applications, and development artifacts. Requires explicit approval of specific targets and actions before cleanup.
 license: MIT
 metadata:
   version: "1.0.0"
@@ -60,9 +60,9 @@ boundary, stop the affected operation and explain the limitation.
 2. Record total capacity, used space, and total free bytes for each in-scope
    volume by volume identity. If only free space available to the current
    user is known, label it as such and note that quotas can affect it.
-   Start with top-level sizes and known storage locations. Narrow deeper scans
-   to relevant areas and record access gaps. Avoid exhaustive scans, content
-   reads, and indiscriminate hashing.
+   Start with the largest relevant storage locations using top-level sizes or
+   available summaries. Prioritize likely space savings. Avoid exhaustive scans,
+   content reads, and unnecessary hashing.
 3. Inventory large files and directories, temporary files, application caches,
    obsolete installers, potentially unused applications, installation
    leftovers, and developer artifacts. Separate ordinary storage usage
@@ -72,6 +72,11 @@ boundary, stop the affected operation and explain the limitation.
    uninstall registration, or installed package metadata. Avoid
    `Win32_Product` because querying it can trigger installer repairs.
    Avoid starting applications or hydrating cloud placeholders during audit.
+
+Match the depth of verification to the risk and likely benefit. Stop scanning
+when further investigation offers little value or reaches an agreed time or
+resource limit. Report what you checked and any gaps. Leave items unverified
+when the available evidence is insufficient, regardless of the audit budget.
 
 Prepare scope, volume measurements, gaps, and findings for
 `WINDOWS_CLEANUP_AUDIT.md` on the user's actual Desktop. Resolve the physical
@@ -173,8 +178,9 @@ current proposal, and obtain renewed approval. Never broaden the scope.
 
 ## 4. Clean
 
-Before the first action, record total free bytes again for the affected
-in-scope volumes and a read-only baseline for relevant protected components.
+Before the first agent- or user-assisted action, record total free bytes
+again for the affected in-scope volumes and a read-only baseline for relevant
+protected components.
 If only user-available space is accessible, apply the same labeling as in
 the audit.
 
@@ -184,42 +190,61 @@ the audit.
   check the verified inventory for new or changed entries. If the target
   changes or a path cannot safely be verified at removal time, skip it and
   obtain fresh approval before any later attempt.
-- Prefer official uninstallers and supported Windows cleanup mechanisms.
-  Recheck the uninstaller's verified identity, provenance, and arguments
-  before launch. Confirm the mechanism's scope, options, and effect on retained
-  data. Skip suspicious or unverifiable mechanisms and those that affect
-  unapproved targets or protected data.
-- For direct filesystem removal, use a supported mechanism that acts on the
-  verified filesystem object and maintains its identity and approved scope
-  throughout the operation. Canonical paths, literal paths, and repeated
-  reparse-point checks alone do not eliminate races between verification and
-  removal. Use a mechanism validated for the target type and environment.
-  If none is available, skip direct removal and explain the limitation.
-  Never improvise a deletion routine against live user data.
-- Work from a bounded inventory of approved, verified entries. Recheck each
-  entry and remove directories only when verified empty. Avoid wildcards,
-  link traversal, and unrestricted recursion.
 - Skip and report any target that is locked, contains user data, needs
   unexpected privileges, or cannot be verified. Never force access, change
   ACLs, terminate processes, elevate privileges, or bypass safeguards without
   separate informed user authorization. If an action fails partway, record
   what changed and stop work on that candidate. Avoid broad fallback actions.
 
-When automation is unavailable for a verified candidate, offer to guide the
-user through a supported Windows or application cleanup screen. Identify
-the approved selection and its consequences. Let the user review the screen
-and confirm the action themselves. If it includes other targets or the
-impact is unclear, stop at the preview. Keep unverified candidates skipped.
+### Agent-assisted cleanup
+
+Act directly only when a mechanism validated for the target type and
+environment preserves the verified target's identity and approved scope
+throughout the operation. If the agent lacks such a mechanism, skip direct
+cleanup and explain the limitation. Never improvise a deletion routine
+against live user data.
+
+- Prefer official uninstallers and supported Windows cleanup mechanisms.
+  Recheck the uninstaller's verified identity, provenance, and arguments
+  before launch. Confirm the mechanism's scope, options, and effect on retained
+  data. Skip suspicious or unverifiable mechanisms and those that affect
+  unapproved targets or protected data.
+- For direct filesystem removal, act on the verified object. Canonical paths,
+  literal paths, and repeated reparse-point checks alone do not eliminate
+  races between verification and removal.
+- Work from a bounded inventory of approved, verified entries. Recheck each
+  entry and remove directories only when verified empty. Avoid wildcards,
+  link traversal, and unrestricted recursion.
+
+### User-assisted cleanup
+
+When the user chooses manual cleanup or direct cleanup is unavailable, guide
+them through an official control for the verified candidate. Examples include
+Windows Storage and Temporary files, Installed apps and official uninstallers,
+an application's cache controls, and a package manager's documented cleanup
+options.
+
+Explain which control or option to use, the exact target and affected data,
+the risks, and the expected savings or why they are unknown. Obtain explicit
+approval for that target and action under Stage 3. Return to Stage 3 if the
+manual action falls outside the current approval or changes the expected effect.
+
+Help the user review the selection and its effects before they act. If the
+control includes protected or unapproved data, or its effects cannot be
+verified, stop at the preview. The user performs and confirms the cleanup.
+Use read-only checks afterward as described in Stage 5. Retain the target
+when neither path can be established safely.
 
 ## 5. Report
 
 Verify removal with read-only checks of the exact paths or application
-registrations. Treat access errors as inconclusive. For manual cleanup,
-distinguish guidance given, actions the user reports, and outcomes you can
-verify. Recheck the relevant protected files and components against the
-available baseline. Report which structural checks you performed and
-which functional tests, if any, you actually ran. Avoid system-wide integrity
-claims or guarantees from path and registration checks.
+registrations. Treat access errors as inconclusive. For user-assisted cleanup,
+distinguish guidance given, actions the user reports, and outcomes you verified.
+Record removal as unverified when read-only checks cannot confirm it. Recheck
+the relevant protected files and components against the available baseline.
+Report which structural checks you performed and which functional tests, if
+any, you actually ran. Avoid system-wide integrity claims or guarantees from
+path and registration checks.
 
 Measure total free bytes again on the same volumes with the same method.
 If only user-available space can be measured, use the same user and label
