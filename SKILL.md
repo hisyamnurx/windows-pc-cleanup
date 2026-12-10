@@ -3,7 +3,7 @@ name: windows-pc-cleanup
 description: Audit disk usage and guide supervised cleanup on Windows 10 and 11. Use to investigate temporary files, caches, unused applications, and development artifacts. Requires explicit approval of specific targets and actions before cleanup.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Windows PC Cleanup
